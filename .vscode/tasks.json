@@ -1,0 +1,25 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Validate Highland Bean storefront",
+			"type": "shell",
+			"command": "powershell",
+			"args": [
+				"-NoProfile",
+				"-Command",
+				"$ErrorActionPreference = 'Stop'; $node = 'C:\\Program Files\\WindowsApps\\OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt\\dependencies\\node\\bin\\node.exe'; & $node --test tests\\shopify.test.mjs; if ($LASTEXITCODE -ne 0) { exit 1 }; & $node node_modules\\typescript\\bin\\tsc --noEmit; if ($LASTEXITCODE -ne 0) { exit 1 }; & $node node_modules\\eslint\\bin\\eslint.js .; if ($LASTEXITCODE -ne 0) { exit 1 }; & $node node_modules\\next\\dist\\bin\\next build; exit $LASTEXITCODE"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Preview Highland Bean on 3187",
+			"type": "shell",
+			"command": "& 'C:\\Program Files\\WindowsApps\\OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt\\dependencies\\node\\bin\\node.exe' .\\node_modules\\next\\dist\\bin\\next start --hostname 127.0.0.1 --port 3187",
+			"isBackground": true,
+			"problemMatcher": []
+		}
+	]
+}

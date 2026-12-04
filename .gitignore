@@ -1,0 +1,23 @@
+# dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# next.js
+.next/
+out/
+build/
+dist/
+
+# environment files (keep .env.local.example, ignore real local env files)
+.env
+.env.local
+.env*.local
+!.env.local.example
+
+# logs & misc
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.pem
+.DS_Store
