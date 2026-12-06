@@ -6,7 +6,7 @@ This is a custom Next.js 15 / React 19 headless storefront for **Highland Bean R
 
 The app uses the server-side Storefront GraphQL API for product variants, live prices, availability, carts, and Shopify-hosted checkout. It does not use the Admin API or write product options, prices, or inventory. Product names, photography, and editorial details are maintained in `lib/data/products.ts`; Shopify variant IDs are discovered by product handle. The hosted collections [All Coffees](https://highland-bean-roasters-eqrrvte7.myshopify.com/collections/all-coffees) and [Products](https://highland-bean-roasters-eqrrvte7.myshopify.com/collections/all) remain separate: this app queries the five configured handles, not collection membership.
 
-`app/` contains the page and API routes, `components/` the custom UI, `lib/shopify/` the integration, `public/` images/video, and `tests/` mocked Shopify tests. The root `index.html` is an empty placeholder, not a runnable storefront. No Git metadata was present during inspection.
+`app/` contains the page and API routes, `components/` the custom UI, `lib/shopify/` the integration, `public/` images/video, and `tests/` mocked Shopify tests. The root `index.html` is an empty placeholder, not a runnable storefront. Git history is available locally; verify GitHub repository visibility and access controls before launch.
 
 ## Run locally
 
@@ -24,6 +24,12 @@ On this machine, `.vscode/tasks.json` also provides **Validate Highland Bean sto
 
 Production requires `npm run build` followed by `npm run start -- --hostname 127.0.0.1 --port 3187`. Local preview startup does not publish or sync anything to Shopify. Missing Shopify configuration still permits page rendering but ordering returns HTTP 503.
 
+## Deploy to Netlify
+
+This project includes `netlify.toml` for the production build and Node.js 22. Connect the repository to Netlify and let it detect the Next.js framework; its [maintained adapter](https://docs.netlify.com/build/frameworks/framework-setup-guides/nextjs/overview/) supports this app's App Router, server-rendered pages, API routes, and `next/image`. Do not enable static export. Netlify assigns a `*.netlify.app` URL, so a custom domain is optional. Netlify's [Free plan supports commercial projects](https://www.netlify.com/blog/introducing-netlify-free-plan/) and currently provides 300 monthly credits; production deploys, compute, bandwidth, and requests consume credits, and projects pause when the monthly limit is reached. See [Netlify's current plan details](https://www.netlify.com/pricing/) before relying on the free tier for a live store.
+
+Set `SHOPIFY_STORE_DOMAIN`, `SHOPIFY_STOREFRONT_ACCESS_TOKEN`, and `SHOPIFY_CUSTOMER_ACCOUNT_URL` as protected Production environment variables; `SHOPIFY_STOREFRONT_API_VERSION` is optional and defaults to `2026-10`. Do not set `SUBSCRIPTION_SHOWCASE=true` in production. Redeploy after adding or changing environment variables. Hosting costs are separate from Shopify plan, payment-processing, shipping, and tax costs.
+
 Checks: `npm test`, `npm run typecheck`, `npm run lint`, and `npm run build`.
 
 ## Shopify catalog, cart, and checkout
@@ -31,7 +37,7 @@ Checks: `npm test`, `npm run typecheck`, `npm run lint`, and `npm run build`.
 1. Configure `SHOPIFY_STORE_DOMAIN` (the permanent `myshopify.com` domain), `SHOPIFY_STOREFRONT_API_VERSION`, and `SHOPIFY_STOREFRONT_ACCESS_TOKEN` in `.env.local` or the hosting provider's protected environment secrets. Use a Storefront access token with product and selling-plan read access (`unauthenticated_read_product_listings`, `unauthenticated_read_selling_plans`) and cart/checkout access. Do not use an Admin API token. The default API version is `2026-10`; review Shopify's supported versions before upgrading. The previous `NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN` variable is accepted for migration, but no token should ever have a `NEXT_PUBLIC_` prefix.
 2. Publish the five coffees to the token's Storefront sales channel using these exact handles:
    - `kenya-aa-nyeri`
-   - `kenya-kirinyaga-peaberry` (limited lot, one-time only)
+   - `kenya-kirinyaga-peaberry` (limited lot; subscriptions enabled when matching Shopify plans are published)
    - `ethiopia-yirgacheffe`
    - `ethiopia-guji-natural`
    - `highland-house-blend`
@@ -43,6 +49,8 @@ Checks: `npm test`, `npm run typecheck`, `npm run lint`, and `npm run build`.
 8. Configure shipping, taxes, payment methods, and your subscription cancellation policy in Shopify. Deploy to a Node-capable Next.js host, not a static HTML host. Keep storefront and API routes on the same origin; cart POST requests enforce the browser Origin header.
 
 Missing configuration fails explicitly with HTTP 503; Shopify/network failures return actionable errors. There is no mock checkout fallback.
+
+For local demonstrations only, `SUBSCRIPTION_SHOWCASE=true` in the ignored `.env.local` lets shoppers preview missing subscription plans at an estimated 10% discount based on the live variant price when accessing `localhost`, `127.0.0.1`, or `[::1]`. Demo items are labeled, stored only in the browser, never sent to Shopify, and block checkout until removed. One-time items continue to use a real Shopify cart. Turn the setting off or remove it before deployment; without the setting, unavailable plans cannot be selected. Real Shopify plans remain authoritative. Restart the server after changing the setting.
 
 If product prices show **Unavailable**, first check the error above the coffee cards. Create `.env.local` from `.env.local.example`, privately set a real Storefront access token, and restart the local server. Never commit the token or give it a `NEXT_PUBLIC_` prefix. For a deployed site, configure the same server-side variables in the hosting provider and restart or redeploy as required. Then check `/api/catalog` on that site: an error indicates a connection or configuration problem; a successful response missing a variant calls for checking its product publication, handle, and exact Shopify options. Subscription prices also require matching selling plans. The example prices do not make products purchasable when live data is unavailable.
 
@@ -63,7 +71,7 @@ References: [Shopify Subscriptions customer experience](https://help.shopify.com
 - `.gitignore` excludes `.env`, `.env.*` except the placeholder `.env.local.example`, dependencies, and build output. Never put secrets in `NEXT_PUBLIC_*`, client components, public assets, product metadata, screenshots, logs, or Git. Store production credentials only in protected hosting secrets.
 - There are no custom admin, subscription-mutation, or webhook endpoints here. Shopify handles authenticated subscription mutations. Any future custom endpoint must authenticate, authorize ownership/roles, protect against CSRF, validate input, and keep Admin tokens server-only. Future webhooks must verify Shopify's HMAC over the raw body and handle replay/idempotency before changing state.
 - Configure hosting-level request/body limits and rate limits for public catalog/cart routes. Never log the full cart ID, checkout URL, access token, or customer data. Use HTTPS in production.
-- The source review found no confirmed exposed credentials, but this workspace has **no Git metadata**. Commit history, remote visibility, collaborator lists, hosting permissions, and historical secrets cannot be verified locally. Check these in the actual repository/provider before launch. If a secret ever entered Git, rotate/revoke it first, remove it from tracked files/history with the team, and review access logs; adding `.gitignore` alone does not remove tracked secrets.
+- The source review found no confirmed exposed credentials. This checkout has local Git metadata and a configured GitHub origin, but repository visibility, collaborator lists, hosting permissions, and remote history cannot be verified from this workspace. Check these in the actual repository/provider before launch. If a secret ever entered Git, rotate/revoke it first, remove it from tracked files/history with the team, and review access logs; adding `.gitignore` alone does not remove tracked secrets.
 
 ## Launch verification
 
@@ -71,12 +79,10 @@ References: [Shopify Subscriptions customer experience](https://help.shopify.com
 - With the real environment configured, verify every offered size/grind and live price, one-time vs subscription separation, all three selling-plan intervals, cart count/subtotal, quantity/removal, refresh, sold-out items, API failures, and retry behavior.
 - Run Shopify-supported test-payment orders for one-time and subscription checkout without using real customer payment details. Confirm the checkout discount, frequency, shipping, taxes, and resulting subscription contract. Do not enable live payments until these pass.
 - Using a team-owned test customer, verify customer-account authentication, contract isolation from another test account, and persisted pause/resume/skip after sign-out/sign-in. Verify team-assisted swap/frequency changes against the real contract. No production customer subscriptions should be changed during testing.
-- Confirm roastery address, map pin, hours, phone, support email, and tour details. The current map is approximate.
+- Confirm the provisional roastery address, map pin, hours, phone, support email, and tour details before launch. The supplied address and 555 phone number are placeholders, not verified business contact details.
 
 ## Images and hero media
 
 Product photography is assigned in `lib/data/products.ts`. Cards retain each image's aspect ratio and use `object-fit: contain`; update `imageAspectRatio` when replacing a photo.
 
-The hero uses local `public/videos/coffee-roasting.mp4` and `public/images/coffee-roasting-poster.jpg`, from [Coffee Beans in Roasting Machine by Olha Ruskykh on Pexels](https://www.pexels.com/video/coffee-beans-in-roasting-machine-6280333/) under the [Pexels License](https://www.pexels.com/license/). It is illustrative footage, not Highland Bean's roastery.
-
-The video has autoplay, muted, loop, and playsinline enabled, with no play/pause button or native controls. The poster stays underneath until playback starts, and remains if media loading or browser autoplay fails, without a disruptive status overlay. Browser/OS policies can still prevent playback; the site never claims it can override them. As requested, reduced-motion no longer suppresses this video, while reduced-motion scrolling/button styles remain.
+The hero uses `public/videos/coffee-roasting.mp4` and `public/images/coffee-roasting-poster.jpg`, from [Coffee Beans in Roasting Machine by Olha Ruskykh on Pexels](https://www.pexels.com/video/coffee-beans-in-roasting-machine-6280333/) under the [Pexels License](https://www.pexels.com/license/). The video is muted, plays inline, and loops without playback controls. A still poster appears when reduced motion is enabled or playback fails; browser or device policies can still block autoplay or pause video. The newer coffee-pour assets remain in `public/` but are not used by the hero.
